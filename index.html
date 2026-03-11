@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Ets GOOD DAV NET - OCR & Traduction Multilingue</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f8; margin:0; padding:20px; text-align:center; color:#333; }
+  h1,h2,h3 { color:#2c3e50; }
+  input, select, button, textarea { padding:10px; margin:5px; font-size:16px; border-radius:8px; border:1px solid #ccc; outline:none; width:90%; max-width:400px; }
+  button { cursor:pointer; background-color:#3498db; color:#fff; border:none; transition:0.3s; }
+  button:hover:not(.disabled) { background-color:#2980b9; }
+  .disabled { opacity:0.5; pointer-events:none; }
+  #imagePreview { max-width:100%; height:auto; margin:10px auto; display:block; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1); filter: brightness(1); }
+  #ocrText, #translatedText { resize:none; height:100px; }
+  .colorBtn { width:40px; height:40px; border:none; margin:0 5px; cursor:pointer; border-radius:50%; }
+  #controls { margin-top:15px; display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  @media (max-width:500px) { #controls button{ width:45%; } }
+</style>
+</head>
+<body>
+
+<div id="passwordDiv">
+  <h2>Mot de passe pour activer les fonctionnalités :</h2>
+  <input type="password" id="password" placeholder="Mot de passe">
+  <button id="checkBtn">Valider</button>
+</div>
+
+<h1 id="companyName">Ets GOOD DAV NET - OCR & Traduction Multilingue</h1>
+
+<div>
+  <input type="text" id="companyInput" placeholder="Changer nom entreprise">
+  <button onclick="changeCompanyName()">Modifier nom</button>
+</div>
+
+<div>
+  <input type="password" id="newPassword" placeholder="Nouveau mot de passe">
+  <button onclick="changePassword()">Changer mot de passe</button>
+</div>
+
+<div>
+  <input type="file" id="imageInput" accept="image/*">
+  <img id="imagePreview" alt="Aperçu image">
+  <br>
+  <label>Luminosité :</label>
+  <input type="range" id="brightness" min="0.1" max="2" step="0.1" value="1" oninput="updateBrightness()">
+</div>
+
+<div id="controls">
+  <button id="extractBtn" class="disabled" onclick="extractText()">Extraire texte</button>
+  <button id="translateBtn" class="disabled" onclick="translateText()">Traduire</button>
+  <button id="copyBtn" class="disabled" onclick="copyText()">Copier texte traduit</button>
+  <button id="copyExtractedBtn" class="disabled" onclick="copyExtractedText()">Copier texte extrait</button>
+  <button id="saveBtn" class="disabled" onclick="saveTextAndImage()">Sauvegarder texte/image</button>
+  <button id="resetBtn" class="disabled" onclick="resetAll()">Annuler</button>
+</div>
+
+<div>
+  <label>Choisir la langue :</label>
+  <select id="languageSelect">
+    <option value="en">Anglais</option>
+    <option value="es">Espagnol</option>
+    <option value="de">Allemand</option>
+    <option value="it">Italien</option>
+    <option value="pt">Portugais</option>
+    <option value="zh-CN">Chinois simplifié</option>
+    <option value="ja">Japonais</option>
+    <option value="ru">Russe</option>
+    <option value="ar">Arabe</option>
+    <option value="hi">Hindi</option>
+  </select>
+</div>
+
+<textarea id="ocrText" placeholder="Texte extrait"></textarea>
+<textarea id="translatedText" placeholder="Texte traduit"></textarea>
+
+<div>
+  <h3>Changer la couleur de fond :</h3>
+  <button class="colorBtn" style="background-color:yellow;" onclick="changeColor('yellow')"></button>
+  <button class="colorBtn" style="background-color:blue;" onclick="changeColor('lightblue')"></button>
+  <button class="colorBtn" style="background-color:white;" onclick="changeColor('white')"></button>
+</div>
+
+<script>
+let PASSWORD = localStorage.getItem("password") || "1234";
+
+const extractBtn = document.getElementById('extractBtn');
+const translateBtn = document.getElementById('translateBtn');
+const copyBtn = document.getElementById('copyBtn');
+const copyExtractedBtn = document.getElementById('copyExtractedBtn');
+const saveBtn = document.getElementById('saveBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+document.getElementById('checkBtn').addEventListener('click',()=>{
+  if(document.getElementById('password').value.trim()===PASSWORD){
+    extractBtn.classList.remove('disabled');
+    translateBtn.classList.remove('disabled');
+    copyBtn.classList.remove('disabled');
+    copyExtractedBtn.classList.remove('disabled');
+    saveBtn.classList.remove('disabled');
+    resetBtn.classList.remove('disabled');
+    alert("Fonctionnalités activées !");
+  } else { alert("Mot de passe incorrect !"); }
+});
+
+function changePassword(){
+  const np = document.getElementById('newPassword').value.trim();
+  if(np){
+    PASSWORD = np;
+    localStorage.setItem("password", np);
+    alert("Mot de passe changé et sauvegardé !");
+    document.getElementById('newPassword').value='';
+  }
+}
+
+function changeCompanyName(){
+  const n = document.getElementById('companyInput').value.trim();
+  if(n){
+    document.getElementById('companyName').innerText=n+" - OCR & Traduction Multilingue";
+    localStorage.setItem("companyName", n);
+    document.getElementById('companyInput').value='';
+  }
+}
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  const savedName = localStorage.getItem("companyName");
+  if(savedName) document.getElementById('companyName').innerText=savedName+" - OCR & Traduction Multilingue";
+});
+
+document.getElementById('imageInput').addEventListener('change', e=>{
+  const file=e.target.files[0];
+  if(file){
+    const reader=new FileReader();
+    reader.onload=evt=>document.getElementById('imagePreview').src=evt.target.result;
+    reader.readAsDataURL(file);
+  }
+});
+
+function updateBrightness(){
+  const val=document.getElementById('brightness').value;
+  document.getElementById('imagePreview').style.filter=`brightness(${val})`;
+}
+
+async function extractText(){
+  const img=document.getElementById('imagePreview');
+  if(!img.src) return alert("Importez une image !");
+  document.getElementById('ocrText').value="Extraction...";
+  const result=await Tesseract.recognize(img.src,'fra');
+  document.getElementById('ocrText').value=result.data.text;
+}
+
+async function translateText(){
+  const text=document.getElementById('ocrText').value;
+  if(!text) return alert("Aucun texte à traduire !");
+  const lang=document.getElementById('languageSelect').value;
+  const res=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=fr&tl=${lang}&dt=t&q=${encodeURIComponent(text)}`);
+  const data=await res.json();
+  document.getElementById('translatedText').value=data[0].map(i=>i[0]).join('');
+}
+
+function copyText(){
+  const t=document.getElementById('translatedText');
+  if(t.value){ t.select(); navigator.clipboard.writeText(t.value); alert("Texte traduit copié !"); }
+}
+
+function copyExtractedText(){
+  const t=document.getElementById('ocrText');
+  if(t.value){ t.select(); navigator.clipboard.writeText(t.value); alert("Texte extrait copié !"); }
+}
+
+function resetAll(){
+  document.getElementById('ocrText').value='';
+  document.getElementById('translatedText').value='';
+  document.getElementById('imagePreview').src='';
+  document.getElementById('brightness').value=1;
+  document.getElementById('imageInput').value='';
+}
+
+function saveTextAndImage(){
+  const text=document.getElementById('translatedText').value;
+  const img=document.getElementById('imagePreview').src;
+  if(text){ const blob=new Blob([text],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='texte_traduit.txt'; a.click(); }
+  if(img){ const a=document.createElement('a'); a.href=img; a.download='image.png'; a.click(); }
+  alert("Sauvegarde terminée !");
+}
+
+function changeColor(c){ document.body.style.backgroundColor=c; }
+</script>
+
+</body>
+</html>
